@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dad's Photos</title>
+<style>
+  :root {
+    --bg: #f6f1ea;
+    --card: #ffffff;
+    --ink: #2a2622;
+    --muted: #7a7067;
+    --line: #e6ddd2;
+    --accent: #c2562d;
+    --accent-ink: #ffffff;
+    --ok: #2f7d4f;
+    --bad: #b3261e;
+    --screen: #0d1016;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 20px 80px; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  h1 { font-size: 34px; line-height: 1.1; margin: 0; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); margin: 6px 0 0; }
+  .linkbtn { background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; padding: 6px 0; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-bottom: 20px; box-shadow: 0 1px 0 rgba(0,0,0,0.02); }
+  .card h2 { font-size: 19px; margin: 0 0 4px; }
+  .card .hint { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+
+  label.field { display: block; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  label.field span { display: block; margin-bottom: 6px; }
+  input[type=text], input[type=password] {
+    width: 100%; font: inherit; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: #fffdfa; color: var(--ink);
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+
+  details.help { background: #fbf7f2; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 4px 0 16px; font-size: 14px; }
+  details.help summary { cursor: pointer; font-weight: 600; }
+  details.help ol { margin: 10px 0 4px; padding-left: 20px; }
+  details.help li { margin-bottom: 4px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font: inherit; font-weight: 650; border: 0; border-radius: 12px; padding: 12px 20px; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); min-height: 48px;
+  }
+  .btn.secondary { background: #efe6db; color: var(--ink); }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  .drop {
+    border: 2px dashed #d7c8b6; border-radius: var(--radius); padding: 34px 20px; text-align: center; background: #fffaf4;
+    transition: background 0.15s, border-color 0.15s; cursor: pointer;
+  }
+  .drop.over { background: #fbeee2; border-color: var(--accent); }
+  .drop strong { display: block; font-size: 20px; margin-bottom: 4px; }
+  .drop p { margin: 0 0 16px; color: var(--muted); }
+
+  .mode { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+  .mode label { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  .mode input { accent-color: var(--accent); }
+
+  .queue { margin-top: 16px; display: grid; gap: 8px; }
+  .qitem { display: flex; align-items: center; gap: 12px; font-size: 14px; background: #fbf7f2; border-radius: 10px; padding: 8px 12px; }
+  .qitem img { width: 60px; height: 36px; object-fit: contain; background: var(--screen); border-radius: 4px; flex: none; }
+  .qitem .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qitem .state { color: var(--muted); white-space: nowrap; }
+  .qitem .state.ok { color: var(--ok); }
+  .qitem .state.bad { color: var(--bad); white-space: normal; }
+
+  .galhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .count { color: var(--muted); font-size: 14px; }
+  .count.warn { color: var(--bad); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .photo { position: relative; }
+  .screen {
+    aspect-ratio: 5 / 3; background: var(--screen); border-radius: 12px; overflow: hidden;
+    border: 6px solid #1c1f26; display: flex; align-items: center; justify-content: center;
+  }
+  .screen img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .screen .ph { color: #4a5160; font-size: 13px; }
+  .photo .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .photo .meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .del { background: none; border: 1px solid var(--line); border-radius: 8px; color: var(--bad); font: inherit; font-size: 13px; padding: 4px 10px; cursor: pointer; flex: none; min-height: 32px; }
+  .del:hover { background: #fdf0ee; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px;
+    transition: opacity 0.2s, transform 0.2s; pointer-events: none; max-width: calc(100% - 40px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.bad { background: var(--bad); }
+  .hidden { display: none !important; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Dad's Photos</h1>
+      <p class="sub">Photos added here show up on Dad's screen within about 30 minutes.</p>
+    </div>
+    <button class="linkbtn hidden" id="showSettings" type="button">Settings</button>
+  </header>
+
+  <!-- Settings -->
+  <section class="card" id="settings">
+    <h2>Connect to the photo folder</h2>
+    <p class="hint">One-time setup on each phone or computer. Your token is saved only in this browser.</p>
+
+    <div class="row">
+      <label class="field"><span>Repository (owner/name)</span>
+        <input type="text" id="repo" placeholder="your-github-name/dad-photos" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label class="field"><span>Folder</span>
+        <input type="text" id="folder" value="photos" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label class="field"><span>Branch</span>
+        <input type="text" id="branch" value="main" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+    </div>
+    <label class="field"><span>GitHub token</span>
+      <input type="password" id="token" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+    </label>
+
+    <details class="help">
+      <summary>How do I get a token?</summary>
+      <ol>
+        <li>On github.com open <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b>, then <b>Generate new token</b>.</li>
+        <li>Repository access: <b>Only select repositories</b> → pick the photo repository.</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+        <li>Generate, copy it, and paste it above.</li>
+      </ol>
+      This is a different token from the read-only one in Dad's screen. Anyone who can use this browser can add or delete photos.
+    </details>
+
+    <div class="btns">
+      <button class="btn" id="saveBtn" type="button">Save and connect</button>
+      <button class="btn secondary hidden" id="forgetBtn" type="button">Forget token on this device</button>
+    </div>
+    <p class="note" id="settingsMsg"></p>
+  </section>
+
+  <!-- Upload -->
+  <section class="card hidden" id="uploadCard">
+    <h2>Add photos</h2>
+    <p class="hint">Photos are resized for Dad's 7-inch screen before uploading, so they load quickly.</p>
+
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose photos to upload">
+      <strong>Drop photos here</strong>
+      <p>or pick them from your phone or computer</p>
+      <span class="btn" aria-hidden="true">Choose photos</span>
+      <input type="file" id="file" accept="image/*" multiple class="hidden">
+    </div>
+
+    <div class="mode" role="radiogroup" aria-label="How photos fit the screen">
+      <label><input type="radio" name="mode" value="fit" checked> Show the whole photo</label>
+      <label><input type="radio" name="mode" value="fill"> Fill the screen (trims edges)</label>
+    </div>
+
+    <div class="queue" id="queue"></div>
+  </section>
+
+  <!-- Gallery -->
+  <section class="card hidden" id="galleryCard">
+    <div class="galhead">
+      <h2>On Dad's screen</h2>
+      <div class="btns">
+        <span class="count" id="count"></span>
+        <button class="linkbtn" id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="empty">No photos yet. Add a few above.</div>
+  </section>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const SCREEN_W = 800, SCREEN_H = 480;   // Dad's screen
+  const DEVICE_MAX = 60;                  // the screen uses up to 60 photos
+  const JPEG_QUALITY = 0.86;
+  const STORE = "dadphotos.settings";
+
+  const $ = (id) => document.getElementById(id);
+  let cfg = loadCfg();
+  let thumbUrls = [];
+
+  // ---------- settings ----------
+  function loadCfg() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
+  }
+  function saveCfg() {
+    try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch {}
+  }
+  function fillSettings() {
+    $("repo").value = cfg.repo || "";
+    $("folder").value = cfg.folder || "photos";
+    $("branch").value = cfg.branch || "main";
+    $("token").value = cfg.token || "";
+    $("forgetBtn").classList.toggle("hidden", !cfg.token);
+  }
+
+  // ---------- GitHub API ----------
+  async function api(path, opts = {}) {
+    const headers = Object.assign({
+      "Authorization": "Bearer " + cfg.token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    }, opts.headers || {});
+    const res = await fetch("https://api.github.com" + path, Object.assign({}, opts, { headers }));
+    return res;
+  }
+  function encPath(p) { return p.split("/").map(encodeURIComponent).join("/"); }
+  function folderPath() { return (cfg.folder || "photos").replace(/^\/+|\/+$/g, ""); }
+
+  async function explainError(res) {
+    let msg = "";
+    try { msg = (await res.json()).message || ""; } catch {}
+    if (res.status === 401) return "GitHub didn't accept the token. Check it was copied fully and hasn't expired.";
+    if (res.status === 403) return "The token isn't allowed to do this. It needs Contents: Read and write on this repository." + (msg ? " (" + msg + ")" : "");
+    if (res.status === 404) return "Couldn't find that repository. Check the owner/name, and that the token has access to it.";
+    if (res.status === 409) return "GitHub was busy with another change. Please try again.";
+    if (res.status === 422) return "GitHub rejected the file." + (msg ? " (" + msg + ")" : "");
+    return "GitHub error " + res.status + (msg ? ": " + msg : "");
+  }
+
+  async function connect() {
+    cfg.repo = $("repo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/+$/, "");
+    cfg.folder = $("folder").value.trim() || "photos";
+    cfg.branch = $("branch").value.trim() || "main";
+    cfg.token = $("token").value.trim();
+    $("settingsMsg").textContent = "";
+
+    if (!/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) { $("settingsMsg").textContent = "Repository should look like  your-name/dad-photos"; return; }
+    if (!cfg.token) { $("settingsMsg").textContent = "Paste your GitHub token."; return; }
+
+    $("saveBtn").disabled = true;
+    $("settingsMsg").textContent = "Connecting…";
+    try {
+      const res = await api("/repos/" + cfg.repo);
+      if (!res.ok) { $("settingsMsg").textContent = await explainError(res); return; }
+      const info = await res.json();
+      if (info.permissions && info.permissions.push === false) {
+        $("settingsMsg").textContent = "Connected, but this token can only read. Give it Contents: Read and write to add or delete photos.";
+      }
+      saveCfg();
+      showMain();
+      toast("Connected to " + cfg.repo);
+    } catch (e) {
+      $("settingsMsg").textContent = "Couldn't reach GitHub. Check your internet connection.";
+    } finally {
+      $("saveBtn").disabled = false;
+    }
+  }
+
+  function showMain() {
+    $("settings").classList.add("hidden");
+    $("showSettings").classList.remove("hidden");
+    $("uploadCard").classList.remove("hidden");
+    $("galleryCard").classList.remove("hidden");
+    refreshGallery();
+  }
+  function showSettings() {
+    fillSettings();
+    $("settings").classList.remove("hidden");
+    $("settings").scrollIntoView({ behavior: "smooth" });
+  }
+
+  // ---------- gallery ----------
+  let galleryItems = [];
+
+  async function refreshGallery() {
+    const grid = $("grid");
+    thumbUrls.forEach(URL.revokeObjectURL);
+    thumbUrls = [];
+    grid.innerHTML = "";
+    $("empty").classList.add("hidden");
+    $("count").textContent = "Loading…";
+    $("count").classList.remove("warn");
+
+    let res;
+    try {
+      res = await api("/repos/" + cfg.repo + "/contents/" + encPath(folderPath()) + "?ref=" + encodeURIComponent(cfg.branch) + "&t=" + Date.now());
+    } catch { $("count").textContent = "Couldn't reach GitHub."; return; }
+
+    if (res.status === 404) { galleryItems = []; renderGallery(); return; }   // folder not created yet
+    if (!res.ok) { $("count").textContent = await explainError(res); return; }
+
+    const list = await res.json();
+    galleryItems = (Array.isArray(list) ? list : [])
+      .filter(f => f.type === "file" && /\.jpe?g$/i.test(f.name))
+      .sort((a, b) => b.name.localeCompare(a.name));     // newest first (names start with the date)
+    renderGallery();
+  }
+
+  function renderGallery() {
+    const grid = $("grid");
+    grid.innerHTML = "";
+    const n = galleryItems.length;
+    $("empty").classList.toggle("hidden", n > 0);
+    if (n > DEVICE_MAX) {
+      $("count").textContent = n + " photos — the screen only uses " + DEVICE_MAX + ", delete some older ones";
+      $("count").classList.add("warn");
+    } else {
+      $("count").textContent = n === 1 ? "1 photo" : n + " photos";
+      $("count").classList.remove("warn");
+    }
+
+    for (const item of galleryItems) {
+      const el = document.createElement("div");
+      el.className = "photo";
+      el.innerHTML = '<div class="screen"><span class="ph">Loading…</span></div>' +
+                     '<div class="meta"><span></span><button class="del" type="button">Delete</button></div>';
+      el.querySelector(".meta span").textContent = prettyName(item.name);
+      el.querySelector(".del").addEventListener("click", () => deletePhoto(item, el));
+      grid.appendChild(el);
+      thumbQueue.push({ item, el });
+    }
+    pumpThumbs();
+  }
+
+  function prettyName(name) {
+    const m = name.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return name;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return "Added " + d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  // load thumbnails a few at a time (private repo: images need the token)
+  const thumbQueue = [];
+  let thumbActive = 0;
+  function pumpThumbs() {
+    while (thumbActive < 4 && thumbQueue.length) {
+      const job = thumbQueue.shift();
+      thumbActive++;
+      loadThumb(job).finally(() => { thumbActive--; pumpThumbs(); });
+    }
+  }
+  async function loadThumb({ item, el }) {
+    const box = el.querySelector(".screen");
+    try {
+      const res = await api("/repos/" + cfg.repo + "/contents/" + encPath(item.path) + "?ref=" + encodeURIComponent(cfg.branch),
+                            { headers: { "Accept": "application/vnd.github.raw" } });
+      if (!res.ok) throw 0;
+      const url = URL.createObjectURL(await res.blob());
+      thumbUrls.push(url);
+      const img = new Image();
+      img.alt = "Photo on Dad's screen";
+      img.src = url;
+      box.innerHTML = "";
+      box.appendChild(img);
+    } catch {
+      box.innerHTML = '<span class="ph">Couldn\u2019t load preview</span>';
+    }
+  }
+
+  async function deletePhoto(item, el) {
+    if (!confirm("Delete this photo from Dad's screen? This can't be undone here.")) return;
+    const btn = el.querySelector(".del");
+    btn.disabled = true; btn.textContent = "Deleting…";
+    try {
+      const res = await api("/repos/" + cfg.repo + "/contents/" + encPath(item.path), {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Remove photo " + item.name, sha: item.sha, branch: cfg.branch }),
+      });
+      if (!res.ok) { toast(await explainError(res), true); btn.disabled = false; btn.textContent = "Delete"; return; }
+      galleryItems = galleryItems.filter(x => x.sha !== item.sha);
+      el.remove();
+      renderCountOnly();
+      toast("Photo deleted");
+    } catch {
+      toast("Couldn't reach GitHub.", true);
+      btn.disabled = false; btn.textContent = "Delete";
+    }
+  }
+  function renderCountOnly() {
+    const n = galleryItems.length;
+    $("empty").classList.toggle("hidden", n > 0);
+    $("count").textContent = n === 1 ? "1 photo" : n + " photos";
+    $("count").classList.toggle("warn", n > DEVICE_MAX);
+  }
+
+  // ---------- upload ----------
+  function currentMode() { return document.querySelector('input[name=mode]:checked').value; }
+
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => resolve({ img, url });
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("unreadable")); };
+      img.src = url;   // browsers apply the photo's rotation (EXIF) automatically
+    });
+  }
+
+  // Resize to Dad's 800x480 screen and re-encode as a plain JPEG
+  async function prepare(file, mode) {
+    const { img, url } = await loadImage(file);
+    const w = img.naturalWidth, h = img.naturalHeight;
+    let cw, ch, sx = 0, sy = 0, sw = w, sh = h;
+    if (mode === "fill") {
+      cw = SCREEN_W; ch = SCREEN_H;
+      const scale = Math.max(cw / w, ch / h);
+      sw = cw / scale; sh = ch / scale;
+      sx = (w - sw) / 2; sy = (h - sh) / 2;
+    } else {
+      const scale = Math.min(SCREEN_W / w, SCREEN_H / h, 1);
+      cw = Math.max(1, Math.round(w * scale));
+      ch = Math.max(1, Math.round(h * scale));
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cw, ch);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", JPEG_QUALITY));
+    if (!blob) throw new Error("encode");
+    return blob;
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result).split(",")[1]);
+      fr.onerror = reject;
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  function makeName(original) {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "_" +
+                  pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + "-" +
+                  Math.random().toString(36).slice(2, 6);
+    const base = original.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+    return stamp + (base ? "_" + base : "") + ".jpg";
+  }
+
+  let uploading = false;
+  const pending = [];
+
+  function queueFiles(files) {
+    const list = Array.from(files).filter(f => f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name));
+    if (!list.length) { toast("Those don't look like photos.", true); return; }
+    const mode = currentMode();
+    for (const file of list) {
+      const row = document.createElement("div");
+      row.className = "qitem";
+      row.innerHTML = '<img alt=""><span class="name"></span><span class="state">Waiting…</span>';
+      row.querySelector(".name").textContent = file.name;
+      $("queue").prepend(row);
+      pending.push({ file, mode, row });
+    }
+    runQueue();
+  }
+
+  async function runQueue() {
+    if (uploading) return;
+    uploading = true;
+    let added = 0;
+    while (pending.length) {
+      const job = pending.shift();
+      const state = job.row.querySelector(".state");
+      try {
+        state.textContent = "Resizing…";
+        let blob;
+        try { blob = await prepare(job.file, job.mode); }
+        catch {
+          throw new Error(/\.(heic|heif)$/i.test(job.file.name)
+            ? "This browser can't open HEIC photos. Try Safari, or set iPhone Camera → Formats → Most Compatible."
+            : "Couldn't open this photo.");
+        }
+        const previewUrl = URL.createObjectURL(blob);
+        job.row.querySelector("img").src = previewUrl;
+
+        state.textContent = "Uploading…";
+        const name = makeName(job.file.name);
+        const path = folderPath() + "/" + name;
+        const content = await blobToBase64(blob);
+
+        let res;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          res = await api("/repos/" + cfg.repo + "/contents/" + encPath(path), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: "Add photo " + name, content, branch: cfg.branch }),
+          });
+          if (res.status !== 409) break;              // 409 = GitHub busy with the previous commit
+          await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+        }
+        if (!res.ok) throw new Error(await explainError(res));
+
+        state.textContent = "Added ✓";
+        state.className = "state ok";
+        added++;
+      } catch (e) {
+        state.textContent = e.message || "Upload failed";
+        state.className = "state bad";
+      }
+    }
+    uploading = false;
+    if (added) {
+      toast(added === 1 ? "Photo added" : added + " photos added");
+      refreshGallery();
+    }
+  }
+
+  // ---------- toast ----------
+  let toastTimer;
+  function toast(text, bad) {
+    const t = $("toast");
+    t.textContent = text;
+    t.classList.toggle("bad", !!bad);
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), bad ? 6000 : 2600);
+  }
+
+  // ---------- wiring ----------
+  $("saveBtn").addEventListener("click", connect);
+  $("token").addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
+  $("forgetBtn").addEventListener("click", () => {
+    cfg.token = ""; saveCfg(); fillSettings();
+    $("uploadCard").classList.add("hidden"); $("galleryCard").classList.add("hidden");
+    $("showSettings").classList.add("hidden");
+    toast("Token removed from this device");
+  });
+  $("showSettings").addEventListener("click", showSettings);
+  $("refreshBtn").addEventListener("click", refreshGallery);
+
+  const drop = $("drop"), fileInput = $("file");
+  drop.addEventListener("click", () => fileInput.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+  fileInput.addEventListener("change", () => { if (fileInput.files.length) queueFiles(fileInput.files); fileInput.value = ""; });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) queueFiles(e.dataTransfer.files); });
+
+  fillSettings();
+  if (cfg.repo && cfg.token) showMain();
+})();
+</script>
+</body>
+</html>
